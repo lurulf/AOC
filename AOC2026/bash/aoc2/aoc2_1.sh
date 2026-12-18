@@ -16,7 +16,7 @@ program="$(cat ./aoc2.txt)"
 reiselengde=0
 segmentreiselengde=1
 
-sekvens="roygbv"
+# sekvens="roygbv"
 declare -A sekvensnr
 sekvensnr["r"]=1
 sekvensnr["o"]=2

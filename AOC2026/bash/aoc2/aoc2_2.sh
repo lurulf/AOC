@@ -12,36 +12,38 @@ fi
 DEBUG="${DEBUG:=N}"
 if [[ ${DEBUG:0:1} =~ [jJyY] ]]; then DEBUG="J"; else DEBUG="N"; fi
 
-# Må lage noe som sorterer programmet
 program="$(cat ./aoc2.txt)"
-# r,v,g,y,o
 
-
-
-
-
-reiselengde=0
-segmentreiselengde=1
-
-sekvens="roygbv"
+tt=1
+declare -A pteller
 declare -A sekvensnr
-sekvensnr["r"]=1
-sekvensnr["o"]=2
-sekvensnr["y"]=3
-sekvensnr["g"]=4
-sekvensnr["b"]=5
-sekvensnr["v"]=6
+for t in r o y g b v; do
+  pteller["${t}"]=0
+  sekvensnr["${t}"]="${tt}"
+  tt="$((tt + 1))"
+done
 
+# Telle antall av hver bokstav
 for ((t = 0; t < ${#program}; t++)); do
   k="${program:t:1}"
-  st="${sekvensnr["${k}"]}"
-  if ((segmentreiselengde < st)); then
-    reiselengde=$((reiselengde + st - segmentreiselengde))
-  else
-    reiselengde=$((reiselengde + st + 6 - segmentreiselengde))
+  pteller["${k}"]="$((pteller["${k}"] + 1))"
+done
+
+# beregne reiselengde
+forrige="r"
+reiselengde=$((pteller["r"] * 6))
+for t in v b g y o; do
+  # echo "r:${reiselengde}, ${t}: ${pteller["${t}"]}"
+  if ((pteller["${t}"] > 0)); then
+    if ((sekvensnr["${forrige}"] < sekvensnr["${t}"])); then
+      avstand=$((sekvensnr["${t}"] - sekvensnr["${forrige}"]))
+    else
+      avstand=$((sekvensnr["${t}"] + 6 - sekvensnr["${forrige}"]))
+    fi
+    reiselengde=$((reiselengde + (pteller["${t}"] - 1) * 6 + avstand))
+    # echo "a:${avstand}"
+    forrige="${t}"
   fi
-  segmentreiselengde="${st}"
-  # echo "k:${k}, st:${st},rl:${reiselengde}, srl:${segmentreiselengde}"
 done
 
 echo "Reiselengde: ${reiselengde}"
