@@ -16,6 +16,6 @@ produkt=1
 
 while IFS= read -r linje; do
   produkt=$((produkt * $(awk '{print $2}' <<<"${linje}")))
-done < <(sort ./inndata/aoc1.txt | uniq -c | sort -rn | head -3)
+done < <(sort ./aoc1.txt | uniq -c | sort -n | head -3)
 
-echo "produktet av de 3 mest brukte tingene er: ${produkt}"
+echo "produktet av de 3 minst brukte tingene er: ${produkt}"
