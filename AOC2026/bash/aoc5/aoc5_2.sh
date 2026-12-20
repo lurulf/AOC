@@ -12,12 +12,23 @@ fi
 DEBUG="${DEBUG:=N}"
 if [[ ${DEBUG:0:1} =~ [jJyY] ]]; then DEBUG="J"; else DEBUG="N"; fi
 
+# Må ha mere stack pga rekursjon
+ulimit -s 32768
+
 # [9] [bksp] [oct] [1->9] [4] [/3] [*7] [*9] [0->7]
 
 # konvertere 12 desimal til oktal
 # echo "obase=8; ibase=10; 12" | bc
 
 mapfile -d ' ' -t knapper <"./aoc5.txt"
+
+# global liste over tall man har fått
+declare -a tall
+# initiere alle til 0 = "ikke funnet"
+for t in {1..9999}; do
+  tall[t]=0
+done
+tall[0]=1
 
 # printf "%s\n" "${knapper[@]}"
 
@@ -28,74 +39,87 @@ skjerm=0
 
 # trykker på knappen og skriver resultatet til stdout
 trykknapp() {
+  local nyskjerm
   case "$1" in
     "[9]")
       if ((skjerm == 0)); then
-        skjerm="9"
+        nyskjerm="9"
       else
-        skjerm="${skjerm}9"
+        nyskjerm="${skjerm}9"
       fi
       ;;
     "[bksp]")
       if ((${#skjerm} == 1)); then
-        skjerm=0
+        nyskjerm=0
       else
-        skjerm="${skjerm:0:${#skjerm}-1}"
+        nyskjerm="${skjerm:0:${#skjerm}-1}"
       fi
       ;;
     "[oct]")
-      skjerm="$(echo "obase=8; ibase=10; ${skjerm}" | bc)"
+      nyskjerm="$(echo "obase=8; ibase=10; ${skjerm}" | bc)"
       ;;
     "[1->9]")
-      skjerm="${skjerm//1/9}"
+      nyskjerm="${skjerm//1/9}"
       ;;
     "[4]")
       if ((skjerm == 0)); then
-        skjerm="4"
+        nyskjerm="4"
       else
-        skjerm="${skjerm}4"
+        nyskjerm="${skjerm}4"
       fi
       ;;
     "[/3]")
-      skjerm=$((skjerm / 3))
+      nyskjerm=$((skjerm / 3))
       ;;
     "[*7]")
-      skjerm=$((skjerm * 7))
+      nyskjerm=$((skjerm * 7))
       ;;
     "[*9]")
-      skjerm=$((skjerm * 9))
+      nyskjerm=$((skjerm * 9))
       ;;
     "[0->7]")
-      skjerm="${skjerm//0/7}"
+      nyskjerm="${skjerm//0/7}"
       ;;
     *)
       echo "ugyldig knapp"
       exit 1
       ;;
   esac
-  echo "${skjerm}"
+  if ((nyskjerm < 10000)); then
+    skjerm="${nyskjerm}"
+  fi
 }
+
+rekursivtrykking() {
+  # skjerm da vi begynte å trykke
+  local startskjerm
+
+  if ((tall[skjerm] == 0)); then
+    startskjerm="${skjerm}"
+    tall[skjerm]=1
+    # echo "${skjerm}"
+    # trykke alle knappene
+    for k in {0..8}; do
+      trykknapp "${knapper[k]}"
+      if ((tall[skjerm] == 0)); then
+        rekursivtrykking
+      fi
+      skjerm="${startskjerm}"
+    done
+  fi
+}
+
+for x in 0 4 8; do
+  skjerm=0
+  trykknapp "${knapper[x]}"
+  rekursivtrykking
+done
 
 echo -n "Totalsum: "
 {
-  echo "0"
-  for x in 0 4 8; do
-    skjerm=0
-    # echo -n "${knapper[x]}: "
-    lagrex="${skjerm}"
-    trykknapp "${knapper[x]}"
-    for y in {0..8}; do
-      # echo -n "${knapper[x]} ${knapper[y]}: "
-      lagrey="${skjerm}"
-      trykknapp "${knapper[y]}"
-      for z in {0..8}; do
-        # echo -n "${knapper[x]} ${knapper[y]} ${knapper[z]}: "
-        lagrez="${skjerm}"
-        trykknapp "${knapper[z]}"
-        skjerm="${lagrez}"
-      done
-      skjerm="${lagrey}"
-    done
-    skjerm="${lagrex}"
+  for t in {0..9999}; do
+    if ((tall[t] == 1)); then
+      echo "${t}"
+    fi
   done
-} | sort -u | awk '{s+=$1} END {print s}'
+} | awk '{s+=$1} END {print s}'
